@@ -66,3 +66,5 @@ body:has(dialog[open]){overflow:hidden}
 #story a{display:inline-block;color:var(--accent-dark);font-size:13px;font-weight:700;margin-top:10px;text-decoration:underline}
 #story small{display:block}
 #settings{scroll-margin-top:80px}
+#lease-settings summary{color:var(--accent-dark);font-size:14px;cursor:pointer;font-weight:650}#renewal{font-size:13px;color:#526860;margin:10px 0 14px;word-break:keep-all}#lease-preview{background:#edf6f0;padding:10px;border-radius:8px;color:#245747}
+#common-fields #lease-summary{display:block;position:relative;padding-right:32px}#lease-summary small{display:block;color:var(--accent);margin-top:4px;font-weight:500}#lease-summary:after{position:absolute;right:14px;top:15px}

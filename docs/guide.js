@@ -1,9 +1,9 @@
 "use strict";
 const tips={
- liquid:"현금·예금·투자자산을 합산하고 보증금은 빼세요.",deposit:"계약이 끝나면 돌려받는 전세·월세 보증금입니다.",
+ liquid:"현금·예금·투자자산을 합산하고 보증금은 빼세요.",deposit:"계약이 끝나면 돌려받는 전세·월세 보증금 전체입니다. 전세대출은 다음 단계에 별도 입력하세요.",
  income2:"두 번째 소득이 없으면 0을 입력하세요.",living:"주거비와 양육비는 별도로 계산합니다.",
  childEnd:"자녀가 이 나이에 도달하면 양육비 지출이 끝납니다.",retire:"이때 두 소득이 모두 끝나고 연금을 받기 시작해요.",
- inflation:"매년 생활비·양육비·임대료와 연금이 오르는 비율입니다.",salaryGrowth:"은퇴 전 근로소득의 연간 증가율입니다.",
+ inflation:"매년 생활비·양육비·관리비와 연금이 오르는 비율입니다.",salaryGrowth:"은퇴 전 근로소득의 연간 증가율입니다.",
  returnRate:"보증금을 제외한 양수 금융자산에 적용합니다.",houseGrowth:"현재 시세부터 구매 전후에 계속 적용해요.",
  ltv:"구매 가격 중 대출로 조달하는 비율입니다. 실제 대출 가능액과 다를 수 있어요.",
  fee:"취득·중개 등에 드는 비용을 집값 대비 비율로 입력하세요.",maintenance:"대출 원리금은 자동 계산하므로 제외하세요.",
@@ -64,7 +64,7 @@ $("start").onclick=()=>{
  if(demo&&personal){showPlan(personal,false);personal=null;return}
  touched.clear();draft=defaultState();choice="home";
  for(const k of ["age","liquid","deposit","income1","living","rent"])draft.common[k]="";
- Object.assign(draft.common,{childCount:0,childAge:0,income2:0});
+ Object.assign(draft.common,{childCount:0,childAge:0,income2:0,management:0});
  showStep(0);
 };
 $("guide").onclick=()=>showStep(-1);
@@ -86,11 +86,11 @@ function showStep(n){
  $("next").textContent=n<0?"알겠어요":n===3?"결과 비교하기":"다음 →";
  let html="";
  if(n<0)html=`<ol><li><b>출발점 입력</b><br>두 계획에 같은 자산과 소득을 적용해요. 금액은 만원 단위예요. 현재 전세·월세 가구를 가정하며 기존 보유 주택과 기타 대출은 반영하지 않아요.</li>
- <li><b>선택 하나 바꾸기</b><br>‘앞으로의 계획’에서 두 번째 탭을 선택하고 주택 구매를 켜거나 꺼 보세요. 결과가 바로 바뀝니다.</li>
+ <li><b>선택 하나 바꾸기</b><br>‘앞으로의 계획’에서 두 번째 탭을 선택하고 주택 구매를 켜거나 꺼 보세요. 임대차 갱신과 전세대출은 ‘현재 우리 가족’에서 조정하세요. 결과가 바로 바뀝니다.</li>
  <li><b>결과 읽기</b><br>순자산은 금융자산과 보증금, 집값을 더하고 대출을 뺀 값이에요. 그래프에서 나이를 선택해 월 지출도 비교하세요. ‘오늘의 가치’는 물가 상승을 반영해 지금의 구매력으로 환산한 금액이에요.</li>
  <li><b>저장과 삭제</b><br>예시는 저장되지 않아요. 내 계획은 현재 브라우저에 남아요. 공용 기기에서는 내 계획에서 초기화하세요. 기기를 옮길 때는 내보낸 JSON을 불러오세요.</li></ol>`;
  if(n===0)html='<p>전세·월세 거주를 가정해요. 보유 주택과 기존 대출은 계산에 포함되지 않아요. 금액은 만원 단위로, 없다면 0을 입력하세요.</p>'+inputs(["age","liquid","deposit","childCount","childAge"],c);
- if(n===1)html='<p>세후 월 소득과 지출을 만원 단위로 입력하세요. 기본생활비에서 주거비와 양육비는 빼 주세요.</p>'+inputs(["income1","income2","living","rent",...(c.childCount?["childCost","childEnd"]:[])],c)+'<div id="balance" aria-live="polite"></div>';
+ if(n===1)html='<p>세후 월 소득과 지출을 만원 단위로 입력하세요. 기본생활비에서 주거비와 양육비는 빼 주세요. 전세는 월세를 0으로 입력하세요.</p>'+inputs(["income1","income2","living","rent","management","leaseLoan",...(c.childCount?["childCost","childEnd"]:[])],c)+'<details id="lease-settings"><summary>임대차 갱신과 대출 금리</summary><p>갱신 시 보증금과 월세에 각각 상승률을 적용합니다. 변동이 없으면 0%로 설정하세요. 관리비는 물가에 따라 오릅니다.</p>'+inputs(["nextRenew","renewYears","depositGrowth","rentGrowth","leaseRate"],c)+'</details><div id="renewal"></div><div id="balance" aria-live="polite"></div>';
  if(n===2)html='<p>첫 번째 계획은 현재 생활을 유지해요. 두 번째 계획에서 바꿀 조건을 선택하세요.</p><div class="choices">'+choices.map(([k,label,desc])=>`<label><input type="radio" name="choice" value="${k}" ${choice===k?"checked":""}><span><b>${label}</b><br>${desc}</span></label>`).join("")+'</div>';
  if(n===3){
   const group=planGroups.find(g=>g.toggle===choice);
@@ -103,7 +103,7 @@ function showStep(n){
  for(const el of $("step-body").querySelectorAll("input[type=number]")){
    el.required=true;
    const k=el.dataset.key;
-   if(!touched.has(k)&&((n===3&&el.value!=="")||["childCost","childEnd"].includes(k)))el.closest(".field").classList.add("suggested");
+   if(!touched.has(k)&&((n===3&&el.value!=="")||["childCost","childEnd","renewYears","nextRenew","depositGrowth","rentGrowth","leaseRate"].includes(k)))el.closest(".field").classList.add("suggested");
    if(el.step>=5)el.step="any";
    if(["buyAge","retire","birthAge","breakAge","carAge"].includes(k))el.min=c.age;
    if(k==="endAge")el.min=c.age+1;
@@ -121,8 +121,11 @@ function refreshDraft(){
  }
  if(step===1){
   const income=c.income1+c.income2;
-  const costs=c.living+c.rent+(c.childAge<c.childEnd?c.childCount*c.childCost:0);
-  $("balance").textContent=["income1","living","rent"].some(k=>c[k]==="")?"입력하면 월 수지를 계산해요.":"월 소득 "+won(income)+" − 지출 "+won(costs)+" = "+won(income-costs)+" · 연간 "+won((income-costs)*12);
+  const interest=c.leaseLoan*c.leaseRate/1200;
+  $("draft-leaseLoan").max=c.deposit;
+  $("renewal").textContent=c.nextRenew+"개월 뒤부터 "+c.renewYears+"년마다 갱신 · 첫 추가 보증금 "+won(c.deposit*c.depositGrowth/100)+" · 갱신 후 월세 "+won(c.rent*(1+c.rentGrowth/100))+" · 현재 월 이자 "+won(interest);
+  const costs=c.living+c.rent+c.management+interest+(c.childAge<c.childEnd?c.childCount*c.childCost:0);
+  $("balance").textContent=["income1","living","rent","management","leaseLoan","leaseRate"].some(k=>c[k]==="")?"입력하면 월 수지를 계산해요.":"월 소득 "+won(income)+" − 지출 "+won(costs)+" = "+won(income-costs)+" · 연간 "+won((income-costs)*12);
  }
  if(step===3){
   document.querySelector(".assumptions summary").textContent="공통 가정 확인 및 수정 · "+c.endAge+"세까지";

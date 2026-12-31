@@ -21,8 +21,13 @@ function save(){if(demo){$("save-status").textContent="예시 · 저장 안 함"
 const field=(k,label,unit,min,max,step=1,full=false)=>({k,label,unit,min,max,step,full});
 const commonGroups=[
   {title:"가족 및 현재 자산",open:true,fields:[field("age","현재 나이","세",18,80),field("endAge","계산 종료 나이","세",19,100),field("liquid","금융자산","만원",0,1e7,100),field("deposit","임대 보증금","만원",0,1e7,100)],help:"금융자산은 현금·예금·투자자산 합계 (임대 보증금 제외). 현재 임대 거주 가정."},
-  {title:"월 소득 및 생활비",open:true,fields:[field("income1","월 소득 1 (세후)","만원",0,100000,10),field("income2","월 소득 2 (세후)","만원",0,100000,10),field("living","월 기본생활비","만원",0,100000,10),field("rent","월 주거비","만원",0,100000,5)],help:"기본생활비는 주거비·양육비 제외. 주거비에 월세 및 임차 관리비 등을 포함."},
+  {title:"월 소득 및 생활비",open:true,fields:[field("income1","월 소득 1 (세후)","만원",0,100000,10),field("income2","월 소득 2 (세후)","만원",0,100000,10),field("living","월 기본생활비","만원",0,100000,10),field("rent","월세 (관리비 제외)","만원",0,100000,5),field("management","월 관리비","만원",0,100000,1)],help:"기본생활비는 주거비·양육비 제외. 전세는 월세에 0을 입력하세요."},
   {title:"육아 및 자녀",open:false,fields:[field("childCount","현재 자녀 수","명",0,10),field("childAge","현재 자녀 나이","세",0,25),field("childCost","월 양육비 / 자녀 1명","만원",0,100000,5,true),field("childEnd","양육비 지출 종료 나이","세",1,30,1,true)],help:"현재 자녀들이 같은 나이라고 단순화합니다."},
+  {title:"임대차 갱신과 전세대출",open:false,fields:[
+    field("renewYears","갱신 주기","년",1,10),field("nextRenew","다음 갱신까지","개월",1,120),
+    field("depositGrowth","갱신당 보증금 상승률","%",0,30,.1),field("rentGrowth","갱신당 월세 상승률","%",0,30,.1),
+    field("leaseLoan","전세대출 잔액","만원",0,1e7,100),field("leaseRate","전세대출 연 금리","%",0,25,.1)
+  ],help:"갱신 시 추가 보증금은 금융자산에서 옮깁니다. 대출은 매월 이자만 내고 매수 시 원금을 갚아요. 상승률은 직접 조정하는 가정입니다."},
   {title:"은퇴 이후 생활",open:false,fields:[field("pension","가구 월 연금 (세후)","만원",0,100000,10),field("retirementLiving","은퇴 후 월 기본생활비","만원",0,100000,10)],help:"은퇴 시 양쪽 근로소득이 모두 종료되고 연금이 시작됩니다."},
   {title:"경제 전망 가정",open:false,fields:[field("inflation","연 물가 상승률","%",-5,20,.1),field("salaryGrowth","연 소득 증가율","%",-20,30,.1),field("returnRate","연 투자 수익률","%",-20,30,.1),field("houseGrowth","연 주택가격 상승률","%",-20,30,.1)],help:"직접 입력하는 가정이며 예측값이 아닙니다. 투자 수익률은 양수 금융자산에 적용됩니다."}
 ];
@@ -44,7 +49,21 @@ function sectionMarkup(group,section,values,open){
 }
 function renderCommon(preserve=true){
  const opened=new Map([...$("common-fields").querySelectorAll("details")].map(el=>[el.dataset.section,el.open]));
- $("common-fields").innerHTML=commonGroups.map((g,i)=>(i===3?'<div class="advanced">상세 설정 · 은퇴와 경제 가정</div>':'')+sectionMarkup("common",g,state.common,preserve&&opened.has(g.title)?opened.get(g.title):g.open||(i===2&&state.common.childCount>0))).join("");
+ $("common-fields").innerHTML=commonGroups.map((g,i)=>(i===3?'<div class="advanced">상세 설정 · 주거와 은퇴, 경제 가정</div>':'')+sectionMarkup("common",g,state.common,preserve&&opened.has(g.title)?opened.get(g.title):g.open||(i===2&&state.common.childCount>0))).join("");
+ const mode=document.createElement("label");
+ mode.className="field-help";
+ mode.innerHTML='<input type="checkbox" id="legacy-rent"> 월세에 물가상승률 적용 (기존 계산 방식)';
+ $("common-rentGrowth").closest(".field").after(mode);
+ $("legacy-rent").checked=state.common.legacyRent;
+ $("legacy-rent").onchange=e=>{state.common.legacyRent=e.target.checked;renderCommon();save();renderResults()};
+ $("common-rentGrowth").disabled=state.common.legacyRent;
+ if(state.common.legacyRent)$("common-rent").labels[0].textContent="기존 월 주거비";
+ const preview=document.createElement("div");
+ preview.id="lease-preview";preview.className="field-help";
+ mode.after(preview);
+ const summary=preview.closest("details").querySelector("summary");
+ summary.id="lease-summary";
+ summary.setAttribute("aria-label","임대차 갱신과 전세대출");
 }
 function renderPlan(preserve=true){
  const opened=new Map([...$("plan-fields").querySelectorAll("details")].map(el=>[el.dataset.section,el.open]));
@@ -58,7 +77,7 @@ function updateInput(el,final){
  const target=group==="common"?state.common:state.plans[state.active];
  if(el.type==="checkbox"){target[key]=el.checked;el.closest(".fields").querySelector(".conditional").classList.toggle("off",!el.checked);}
  else if(el.type==="text"){if(el.value.trim())target[key]=el.value.trim().slice(0,32);if(final)el.value=target[key];renderTabs();}
- else{if(el.value===""||!Number.isFinite(el.valueAsNumber)){if(final)el.value=target[key];return}let val=clamp(el.valueAsNumber,Number(el.min),Number(el.max));if(["age","endAge","childCount","childAge","childEnd","buyAge","breakAge","birthAge","carAge","retire","loanYears","breakYears"].includes(key))val=Math.round(val);
+ else{if(el.value===""||!Number.isFinite(el.valueAsNumber)){if(final)el.value=target[key];return}let val=clamp(el.valueAsNumber,Number(el.min),Number(el.max));if(["renewYears","nextRenew","age","endAge","childCount","childAge","childEnd","buyAge","breakAge","birthAge","carAge","retire","loanYears","breakYears"].includes(key))val=Math.round(val);
  target[key]=val;if(group==="common"&&key==="age"){state.common.endAge=Math.max(val+1,state.common.endAge);for(const p of state.plans)for(const k of ["buyAge","breakAge","birthAge","carAge","retire"])p[k]=Math.max(val,p[k]);selectedAge=Math.max(val,selectedAge);}
  if(group==="common"&&key==="endAge")target[key]=Math.max(state.common.age+1,target[key]);
  if(final){el.value=target[key];if(group==="common"&&key==="age"){renderCommon();renderPlan();}}
@@ -95,12 +114,19 @@ function renderResults(){
  const target=Math.min(c.age+10,c.endAge), idx=target-c.age, a=amount(results[0].history[idx],"net"),b=amount(results[1].history[idx],"net"),d=b-a;
  $("metrics").innerHTML=metric(state.plans[0].name,a,target+"세 예상 순자산",COLORS[0])+metric(state.plans[1].name,b,target+"세 예상 순자산",COLORS[1])+metric("순자산 차이 (두 번째 − 첫 번째)",d,d===0?"동일한 순자산":(d>0?state.plans[1].name:state.plans[0].name)+" 순자산 우위",null,"metric-diff");
  const alerts=[];
+ const extra=c.deposit*c.depositGrowth/100;
+ $("lease-summary").textContent="임대차 갱신과 전세대출";
+ const note=document.createElement("small");
+ note.textContent="보증금 "+(c.depositGrowth?c.renewYears+"년마다 +"+c.depositGrowth+"%":"고정")+" · 월세 "+(c.legacyRent?"물가 연동":c.rentGrowth?"갱신당 +"+c.rentGrowth+"%":"고정");
+ $("lease-summary").append(note);
+ $("lease-preview").textContent=c.nextRenew+"개월 뒤 추가 보증금 "+won(extra)+" · 월 전세대출 이자 "+won(c.leaseLoan*c.leaseRate/1200)+(c.legacyRent?" · 월세와 관리비를 분리하고 위 체크를 해제하면 갱신당 월세 상승률을 적용할 수 있어요.":"");
+ if(c.leaseLoan>c.deposit)alerts.push('<div class="alert">전세대출 잔액이 보증금보다 큽니다. 입력값을 확인하세요.</div>');
  results.forEach((r,i)=>{
   if(r.firstDeficit!==null)alerts.push('<div class="alert"><span class="symbol">!</span><div><strong>'+esc(state.plans[i].name)+' · '+ageLabel(r.firstDeficit)+'부터 금융자산 부족</strong><p>시뮬레이션 기간 중 최대 추가 필요 자금 '+won(Math.abs(r.minLiquid))+' (미래 명목금액, '+ageLabel(r.minimumCashAge)+'). '+(r.purchaseLiquidity!==null&&r.purchaseLiquidity<0?'주택 구매 직후 자금이 부족합니다. ':'')+'부족액은 자동 대출 없이 누적합니다.</p></div></div>');
   if(state.plans[i].home&&state.plans[i].buyAge>=c.endAge)alerts.push('<div class="alert"><span class="symbol">!</span><div><strong>'+esc(state.plans[i].name)+' · 주택 구매 시점이 계산 범위 밖입니다.</strong><p>계산 종료 나이를 높이거나 구매 나이를 변경하세요.</p></div></div>');
  });
  $("alerts").innerHTML=alerts.join("");
- $("timeline").innerHTML='<div class="timeline-grid">'+results.map((r,i)=>'<div class="timeline-list"><h3><i class="plan-dot" style="--color:'+COLORS[i]+'"></i>'+esc(state.plans[i].name)+'</h3>'+(r.events.length?r.events.map(e=>'<div class="event"><div class="event-age">'+ageLabel(e.age)+'</div><div><div class="event-title">'+esc(e.label)+'</div><div class="event-detail">'+(e.amount!==undefined?won(e.amount)+' · ':'')+esc(e.detail||"")+'</div></div></div>').join(""):'<p class="empty-timeline">설정된 주요 이벤트가 없습니다.</p>')+'</div>').join("")+'</div>';
+ $("timeline").innerHTML='<div class="timeline-grid">'+results.map((r,i)=>'<div class="timeline-list"><h3><i class="plan-dot" style="--color:'+COLORS[i]+'"></i>'+esc(state.plans[i].name)+'</h3>'+(r.events.length?r.events.filter(e=>e.type!=="renew"||e===r.events.find(x=>x.type==="renew")).map(e=>'<div class="event"><div class="event-age">'+ageLabel(e.age)+'</div><div><div class="event-title">'+esc(e.type==="renew"?"첫 임대차 갱신":e.label)+'</div><div class="event-detail">'+(e.amount!==undefined?won(e.amount)+' · ':'')+esc(e.detail||"")+'</div></div></div>').join(""):'<p class="empty-timeline">설정된 주요 이벤트가 없습니다.</p>')+'</div>').join("")+'</div>';
  $("age-range").min=c.age;$("age-range").max=c.endAge;$("age-range").step=1;
  explain(target,idx,d);renderSelected();renderTable();queueDraw();
 }
@@ -111,20 +137,20 @@ function renderSelected(){
   const s=r.history[idx],factor=state.real?s.infl:1;
   let f=s.flow,divisor=12;if(!f){f=r.months[0].flow;divisor=1;}
   const month=k=>(f[k]||0)/divisor/factor;
-  const surplus=month("income")-month("living")-month("housing")-month("child")-month("loan");
-  return '<div class="compare-card"><h3><i class="plan-dot" style="--color:'+COLORS[i]+'"></i>'+esc(state.plans[i].name)+'</h3><div class="caption">순자산</div><div class="compare-asset" style="color:'+COLORS[i]+'">'+compact(amount(s,"net"))+'</div><div class="breakdown">'+row("금융자산",amount(s,"liquid"))+row("임대 보증금",amount(s,"deposit"))+row("주택 가치",amount(s,"house"))+row("남은 주택 대출",amount(s,"debt"))+'<div class="break"></div>'+row("월 가구 소득",month("income"))+row("월 기본생활비",month("living"))+row("월 주거비",month("housing"))+row("월 양육비",month("child"))+row("월 대출 상환액",month("loan"))+'<div class="data-row surplus '+(surplus<0?'negative':'')+'"><strong>월 잉여자금</strong><b>'+won(surplus)+'</b></div></div></div>';
+  const surplus=month("income")-month("living")-month("housing")-month("child")-month("loan")-month("leaseInterest");
+  return '<div class="compare-card"><h3><i class="plan-dot" style="--color:'+COLORS[i]+'"></i>'+esc(state.plans[i].name)+'</h3><div class="caption">순자산</div><div class="compare-asset" style="color:'+COLORS[i]+'">'+compact(amount(s,"net"))+'</div><div class="breakdown">'+row("금융자산",amount(s,"liquid"))+row("임대 보증금",amount(s,"deposit"))+row("전세대출 잔액",amount(s,"leaseLoan"))+row("주택 가치",amount(s,"house"))+row("남은 주택 대출",amount(s,"debt"))+'<div class="break"></div>'+row("월 가구 소득",month("income"))+row("월 기본생활비",month("living"))+row("월 주거비",month("housing"))+row("월 양육비",month("child"))+row("월 전세대출 이자",month("leaseInterest"))+row("월 주택대출 상환액",month("loan"))+'<div class="data-row surplus '+(surplus<0?'negative':'')+'"><strong>월 잉여자금</strong><b>'+won(surplus)+'</b></div></div></div>';
  }).join("")+'</div>';
 }
 function renderTable(){
- const header3=["순자산","금융자산","주택 대출","연 소득","연 생활·주거·양육·상환비","일회성 지출"];
- let h='<thead><tr><th rowspan="2">나이</th>'+state.plans.map(p=>'<th colspan="6">'+esc(p.name)+'</th>').join("")+'</tr><tr>'+[0,1].map(()=>header3.map(v=>'<th>'+v+'</th>').join("")).join("")+'</tr></thead>';
- const t=results[0].history.map((s,i)=>'<tr><td>'+s.age+'세</td>'+results.map(r=>{const x=r.history[i], f=x.flow, z=state.real?x.infl:1;return [amount(x,"net"),amount(x,"liquid"),amount(x,"debt"),f?f.income/z:null,f?(f.living+f.housing+f.child+f.loan)/z:null,f?f.oneoff/z:null].map(v=>'<td>'+(v===null?"–":fmt.format(v))+'</td>').join("");}).join("")+'</tr>').join("");
+ const header3=["순자산","금융자산","보증금","연 추가 보증금","전세대출","연 전세이자","주택 대출","연 소득","연 생활·주거·양육·상환비","일회성 지출"];
+ let h='<thead><tr><th rowspan="2">나이</th>'+state.plans.map(p=>'<th colspan="10">'+esc(p.name)+'</th>').join("")+'</tr><tr>'+[0,1].map(()=>header3.map(v=>'<th>'+v+'</th>').join("")).join("")+'</tr></thead>';
+ const t=results[0].history.map((s,i)=>'<tr><td>'+s.age+'세</td>'+results.map(r=>{const x=r.history[i], f=x.flow, z=state.real?x.infl:1;return [amount(x,"net"),amount(x,"liquid"),amount(x,"deposit"),f?f.depositIncrease/z:null,amount(x,"leaseLoan"),f?f.leaseInterest/z:null,amount(x,"debt"),f?f.income/z:null,f?(f.living+f.housing+f.child+f.loan+f.leaseInterest)/z:null,f?f.oneoff/z:null].map(v=>'<td>'+(v===null?"–":fmt.format(v))+'</td>').join("");}).join("")+'</tr>').join("");
  $("annual-table").innerHTML=h+'<tbody>'+t+'</tbody>';
 }
 function csvcell(v){let s=String(v??"");if(typeof v==="string"&&/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 $("csv").addEventListener("click",()=>{
- let rows=[["나이","금액 기준","계획","순자산(만원)","금융자산(만원)","보증금(만원)","주택(만원)","대출(만원)","연소득(만원)","연생활비(만원)","연주거비(만원)","연양육비(만원)","연대출상환(만원)","일회성지출(만원)"]];
- for(let i=0;i<results[0].history.length;i++)results.forEach((r,j)=>{const s=r.history[i], f=s.flow,fac=state.real?s.infl:1;rows.push([s.age,state.real?"현재 가치":"미래 금액",state.plans[j].name,...["net","liquid","deposit","house","debt"].map(k=>Math.round(amount(s,k))),...["income","living","housing","child","loan","oneoff"].map(k=>f?Math.round(f[k]/fac):"")])});
+ let rows=[["나이","금액 기준","계획","순자산(만원)","금융자산(만원)","보증금(만원)","주택(만원)","주택대출(만원)","전세대출(만원)","연소득(만원)","연생활비(만원)","연주거비(만원)","연양육비(만원)","연주택대출상환(만원)","연전세대출이자(만원)","연추가보증금(만원)","일회성지출(만원)"]];
+ for(let i=0;i<results[0].history.length;i++)results.forEach((r,j)=>{const s=r.history[i], f=s.flow,fac=state.real?s.infl:1;rows.push([s.age,state.real?"현재 가치":"미래 금액",state.plans[j].name,...["net","liquid","deposit","house","debt","leaseLoan"].map(k=>Math.round(amount(s,k))),...["income","living","housing","child","loan","leaseInterest","depositIncrease","oneoff"].map(k=>f?Math.round(f[k]/fac):"")])});
  download("생애계-연도별-비교.csv","\uFEFF"+rows.map(r=>r.map(csvcell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
 const canvas=$("asset-chart"), ctx=canvas.getContext("2d");
@@ -147,6 +173,13 @@ function drawChart(){
  // Soft area below the alternative's positive line.
  const s=series[1];const gradient=ctx.createLinearGradient(0,t,0,height-b);gradient.addColorStop(0,"rgba(89,111,209,.13)");gradient.addColorStop(1,"rgba(89,111,209,0.015)");ctx.beginPath();ctx.moveTo(x(c.age),y(0));s.forEach((v,i)=>ctx.lineTo(x(c.age+i),y(v)));ctx.lineTo(x(c.endAge),y(0));ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
  series.forEach((s,i)=>{ctx.beginPath();s.forEach((v,j)=>j?ctx.lineTo(x(c.age+j),y(v)):ctx.moveTo(x(c.age+j),y(v)));ctx.strokeStyle=COLORS[i];ctx.lineWidth=2.5;ctx.lineJoin="round";ctx.stroke()});
+ results.forEach((result,j)=>{
+   ctx.fillStyle=COLORS[j];
+   for(const event of result.events.filter(e=>e.type==="renew")){
+     const xx=x(event.age),yy=height-b-5-7*j;
+     ctx.fillRect(xx-1.5,yy-2,3,5);
+   }
+ });
  const sx=x(selectedAge);ctx.strokeStyle="#91a59b";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(sx,t);ctx.lineTo(sx,height-b);ctx.stroke();ctx.setLineDash([]);
  series.forEach((s,i)=>{ctx.beginPath();ctx.arc(sx,y(s[selectedAge-c.age]),4.5,0,Math.PI*2);ctx.fillStyle=COLORS[i];ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke()});
 }
