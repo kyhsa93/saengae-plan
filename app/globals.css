@@ -1725,3 +1725,51 @@ body:has(dialog[open]) {
   border-radius: 10px;
   font-weight: 700;
 }
+.install-help {
+  display: grid;
+  gap: 16px;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.install-help p:nth-child(2) {
+  color: var(--accent-dark);
+  background: var(--accent-light);
+  padding: 12px;
+  border-radius: 10px;
+}
+.install-help p:last-child {
+  font-size: 14px;
+  color: var(--muted);
+}
+.pwa-notice {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 35;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  padding: 10px 16px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 5px 24px #183e3226;
+  color: var(--accent-dark);
+  font-size: 14px;
+  word-break: keep-all;
+}
+@media (max-width: 960px) {
+  .pwa-notice {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 560px) {
+  .intro .actions:has(#install-app) #guide {
+    grid-column: auto;
+  }
+}

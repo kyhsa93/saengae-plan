@@ -1,4 +1,5 @@
 "use client";
+import { InstallButton } from "./Pwa";
 import { basePath } from "./seo";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Notification } from "@mantine/core";
@@ -203,6 +204,7 @@ export default function Simulator() {
               >
                 사용 방법
               </Button>
+              <InstallButton />
             </div>
           </div>
           <div className="intro-note">⌾ 이 브라우저에서 계산하고 저장해요</div>

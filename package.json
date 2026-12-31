@@ -6,7 +6,9 @@
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "test": "tsx test-model.ts",
-    "test:seo": "tsx scripts/check-seo.ts"
+    "test:seo": "tsx scripts/check-seo.ts",
+    "postbuild": "tsx scripts/build-worker.ts",
+    "test:pwa": "tsx scripts/test-pwa.ts"
   },
   "dependencies": {
     "@mantine/core": "^9.9.3",
@@ -19,6 +21,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "tsx": "^4.23.18",
     "typescript": "^5.9.3"
