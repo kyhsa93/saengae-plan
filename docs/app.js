@@ -128,10 +128,11 @@ function renderResults(){
  $("alerts").innerHTML=alerts.join("");
  $("timeline").innerHTML='<div class="timeline-grid">'+results.map((r,i)=>'<div class="timeline-list"><h3><i class="plan-dot" style="--color:'+COLORS[i]+'"></i>'+esc(state.plans[i].name)+'</h3>'+(r.events.length?r.events.filter(e=>e.type!=="renew"||e===r.events.find(x=>x.type==="renew")).map(e=>'<div class="event"><div class="event-age">'+ageLabel(e.age)+'</div><div><div class="event-title">'+esc(e.type==="renew"?"첫 임대차 갱신":e.label)+'</div><div class="event-detail">'+(e.amount!==undefined?won(e.amount)+' · ':'')+esc(e.detail||"")+'</div></div></div>').join(""):'<p class="empty-timeline">설정된 주요 이벤트가 없습니다.</p>')+'</div>').join("")+'</div>';
  $("age-range").min=c.age;$("age-range").max=c.endAge;$("age-range").step=1;
- explain(target,idx,d);renderSelected();renderTable();queueDraw();
+ explain(target,idx,d);renderTable();renderSelected();queueDraw();
 }
 function row(label,v){return '<div class="data-row"><span>'+label+'</span><b class="'+(v<0?'negative':'')+'">'+won(v)+'</b></div>'}
 function renderSelected(){
+ renderYear();
  const c=state.common,idx=selectedAge-c.age;let shortcuts=[["10년 후",Math.min(c.age+10,c.endAge)],["은퇴 ("+state.plans[state.active].retire+"세)",clamp(state.plans[state.active].retire,c.age,c.endAge)],["종료 시점",c.endAge]];$("quick-ages").innerHTML=shortcuts.map(([label,age])=>'<button class="chip '+(selectedAge===age?"selected":"")+'" data-age="'+age+'">'+esc(label)+'</button>').join("");$("age-range").value=selectedAge;$("age-selected").textContent=selectedAge+"세";$("compare-title").textContent=selectedAge+"세 자산 및 월 현금흐름";
  $("comparison").innerHTML='<div class="compare-grid">'+results.map((r,i)=>{
   const s=r.history[idx],factor=state.real?s.infl:1;
@@ -141,12 +142,39 @@ function renderSelected(){
   return '<div class="compare-card"><h3><i class="plan-dot" style="--color:'+COLORS[i]+'"></i>'+esc(state.plans[i].name)+'</h3><div class="caption">순자산</div><div class="compare-asset" style="color:'+COLORS[i]+'">'+compact(amount(s,"net"))+'</div><div class="breakdown">'+row("금융자산",amount(s,"liquid"))+row("임대 보증금",amount(s,"deposit"))+row("전세대출 잔액",amount(s,"leaseLoan"))+row("주택 가치",amount(s,"house"))+row("남은 주택 대출",amount(s,"debt"))+'<div class="break"></div>'+row("월 가구 소득",month("income"))+row("월 기본생활비",month("living"))+row("월 주거비",month("housing"))+row("월 양육비",month("child"))+row("월 전세대출 이자",month("leaseInterest"))+row("월 주택대출 상환액",month("loan"))+'<div class="data-row surplus '+(surplus<0?'negative':'')+'"><strong>월 잉여자금</strong><b>'+won(surplus)+'</b></div></div></div>';
  }).join("")+'</div>';
 }
-function renderTable(){
- const header3=["순자산","금융자산","보증금","연 추가 보증금","전세대출","연 전세이자","주택 대출","연 소득","연 생활·주거·양육·상환비","일회성 지출"];
- let h='<thead><tr><th rowspan="2">나이</th>'+state.plans.map(p=>'<th colspan="10">'+esc(p.name)+'</th>').join("")+'</tr><tr>'+[0,1].map(()=>header3.map(v=>'<th>'+v+'</th>').join("")).join("")+'</tr></thead>';
- const t=results[0].history.map((s,i)=>'<tr><td>'+s.age+'세</td>'+results.map(r=>{const x=r.history[i], f=x.flow, z=state.real?x.infl:1;return [amount(x,"net"),amount(x,"liquid"),amount(x,"deposit"),f?f.depositIncrease/z:null,amount(x,"leaseLoan"),f?f.leaseInterest/z:null,amount(x,"debt"),f?f.income/z:null,f?(f.living+f.housing+f.child+f.loan+f.leaseInterest)/z:null,f?f.oneoff/z:null].map(v=>'<td>'+(v===null?"–":fmt.format(v))+'</td>').join("");}).join("")+'</tr>').join("");
- $("annual-table").innerHTML=h+'<tbody>'+t+'</tbody>';
+const annualLabels=["순자산","금융자산","보증금","연 추가 보증금","전세대출","연 전세이자","주택 대출","연 소득","연 생활·주거·양육·상환비","일회성 지출"];
+function annualValues(x){
+ const f=x.flow,z=state.real?x.infl:1;
+ return [amount(x,"net"),amount(x,"liquid"),amount(x,"deposit"),f?f.depositIncrease/z:null,
+   amount(x,"leaseLoan"),f?f.leaseInterest/z:null,amount(x,"debt"),f?f.income/z:null,
+   f?(f.living+f.housing+f.child+f.loan+f.leaseInterest)/z:null,f?f.oneoff/z:null]
+   .map(v=>v===null?"–":fmt.format(v));
 }
+function renderTable(){
+ const history=results[0].history;
+ const head=state.plans.map(p=>'<th colspan="'+annualLabels.length+'">'+esc(p.name)+'</th>').join("");
+ const labels=annualLabels.map(label=>'<th>'+label+'</th>').join("");
+ const rows=history.map((s,i)=>'<tr><td>'+s.age+'세</td>'+results.map(r=>annualValues(r.history[i]).map(v=>'<td>'+v+'</td>').join("")).join("")+'</tr>').join("");
+ $("annual-table").innerHTML='<thead><tr><th rowspan="2">나이</th>'+head+'</tr><tr>'+labels+labels+'</tr></thead><tbody>'+rows+'</tbody>';
+ $("year-age").innerHTML=history.map(s=>'<option value="'+s.age+'">'+s.age+'세</option>').join("");
+}
+function renderYear(){
+ const idx=selectedAge-state.common.age;
+ $("year-age").value=selectedAge;
+ $("year-prev").disabled=idx===0;
+ $("year-next").disabled=selectedAge===state.common.endAge;
+ const [a,b]=results.map(r=>annualValues(r.history[idx]));
+ const names=state.plans.map((p,i)=>'<th scope="col" style="color:'+COLORS[i]+'">'+esc(p.name)+'</th>').join("");
+ $("annual-summary").innerHTML='<table><thead><tr><th scope="col">단위 만원</th>'+names+'</tr></thead><tbody>'+
+   annualLabels.map((label,i)=>'<tr><th scope="row">'+label+'</th><td>'+a[i]+'</td><td>'+b[i]+'</td></tr>').join("")+'</tbody></table>';
+}
+function chooseYear(age){
+ selectedAge=clamp(age,state.common.age,state.common.endAge);
+ renderSelected();queueDraw();
+}
+$("year-age").onchange=e=>chooseYear(Number(e.target.value));
+$("year-prev").onclick=()=>chooseYear(selectedAge-1);
+$("year-next").onclick=()=>chooseYear(selectedAge+1);
 function csvcell(v){let s=String(v??"");if(typeof v==="string"&&/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 $("csv").addEventListener("click",()=>{
  let rows=[["나이","금액 기준","계획","순자산(만원)","금융자산(만원)","보증금(만원)","주택(만원)","주택대출(만원)","전세대출(만원)","연소득(만원)","연생활비(만원)","연주거비(만원)","연양육비(만원)","연주택대출상환(만원)","연전세대출이자(만원)","연추가보증금(만원)","일회성지출(만원)"]];
@@ -188,3 +216,16 @@ canvas.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;cons
 canvas.addEventListener("pointerleave",()=>$("chart-tooltip").hidden=true);
 canvas.addEventListener("click",e=>{selectedAge=canvasAge(e);renderSelected();queueDraw();});
 new ResizeObserver(queueDraw).observe(canvas);
+
+const phoneLinks=Array.from(document.querySelectorAll(".phone-nav a"));
+function markSection(){
+ const marker=Math.min(150,window.innerHeight/4);
+ const current=phoneLinks.filter(link=>document.querySelector(link.hash).getBoundingClientRect().top<=marker).at(-1)||phoneLinks[0];
+ for(const link of phoneLinks){
+   if(link===current)link.setAttribute("aria-current","location");
+   else link.removeAttribute("aria-current");
+ }
+}
+window.addEventListener("scroll",markSection,{passive:true});
+window.addEventListener("resize",markSection);
+markSection();

@@ -89,7 +89,7 @@ function showStep(n){
  <li><b>선택 하나 바꾸기</b><br>‘앞으로의 계획’에서 두 번째 탭을 선택하고 주택 구매를 켜거나 꺼 보세요. 임대차 갱신과 전세대출은 ‘현재 우리 가족’에서 조정하세요. 결과가 바로 바뀝니다.</li>
  <li><b>결과 읽기</b><br>순자산은 금융자산과 보증금, 집값을 더하고 대출을 뺀 값이에요. 그래프에서 나이를 선택해 월 지출도 비교하세요. ‘오늘의 가치’는 물가 상승을 반영해 지금의 구매력으로 환산한 금액이에요.</li>
  <li><b>저장과 삭제</b><br>예시는 저장되지 않아요. 내 계획은 현재 브라우저에 남아요. 공용 기기에서는 내 계획에서 초기화하세요. 기기를 옮길 때는 내보낸 JSON을 불러오세요.</li></ol>`;
- if(n===0)html='<p>전세·월세 거주를 가정해요. 보유 주택과 기존 대출은 계산에 포함되지 않아요. 금액은 만원 단위로, 없다면 0을 입력하세요.</p>'+inputs(["age","liquid","deposit","childCount","childAge"],c);
+ if(n===0)html='<p>전세·월세 거주를 가정해요. 보유 주택과 기존 대출은 계산에 포함되지 않아요. 금액은 만원 단위로, 없다면 0을 입력하세요.</p>'+inputs(["age","childCount","childAge","liquid","deposit"],c);
  if(n===1)html='<p>세후 월 소득과 지출을 만원 단위로 입력하세요. 기본생활비에서 주거비와 양육비는 빼 주세요. 전세는 월세를 0으로 입력하세요.</p>'+inputs(["income1","income2","living","rent","management","leaseLoan",...(c.childCount?["childCost","childEnd"]:[])],c)+'<details id="lease-settings"><summary>임대차 갱신과 대출 금리</summary><p>갱신 시 보증금과 월세에 각각 상승률을 적용합니다. 변동이 없으면 0%로 설정하세요. 관리비는 물가에 따라 오릅니다.</p>'+inputs(["nextRenew","renewYears","depositGrowth","rentGrowth","leaseRate"],c)+'</details><div id="renewal"></div><div id="balance" aria-live="polite"></div>';
  if(n===2)html='<p>첫 번째 계획은 현재 생활을 유지해요. 두 번째 계획에서 바꿀 조건을 선택하세요.</p><div class="choices">'+choices.map(([k,label,desc])=>`<label><input type="radio" name="choice" value="${k}" ${choice===k?"checked":""}><span><b>${label}</b><br>${desc}</span></label>`).join("")+'</div>';
  if(n===3){

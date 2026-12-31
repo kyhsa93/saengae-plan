@@ -68,3 +68,97 @@ body:has(dialog[open]){overflow:hidden}
 #settings{scroll-margin-top:80px}
 #lease-settings summary{color:var(--accent-dark);font-size:14px;cursor:pointer;font-weight:650}#renewal{font-size:13px;color:#526860;margin:10px 0 14px;word-break:keep-all}#lease-preview{background:#edf6f0;padding:10px;border-radius:8px;color:#245747}
 #common-fields #lease-summary{display:block;position:relative;padding-right:32px}#lease-summary small{display:block;color:var(--accent);margin-top:4px;font-weight:500}#lease-summary:after{position:absolute;right:14px;top:15px}
+
+/* Compact navigation and year-by-year comparison */
+.phone-nav,.annual-mobile{display:none}
+@media(max-width:960px){
+ html{scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+ body{padding:0 env(safe-area-inset-right) calc(70px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+ .topbar{position:relative;padding-top:env(safe-area-inset-top)}
+ .workspace{display:flex;flex-direction:column;gap:18px}
+ .settings,.results{width:100%}
+ .results{order:-2}.settings{order:-1}
+ .mobile-settings,.mobile-results,.table-wrap{display:none}
+ .phone-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid #d9e6e1;box-shadow:0 -4px 15px #13392c08;padding:5px max(6px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ .phone-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;font-size:12px;font-weight:650;color:#536860;text-decoration:none;border-radius:12px}
+ .phone-nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+ .phone-nav a[aria-current]{background:var(--accent-light);color:var(--accent-dark)}
+ #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+ #settings,#results,#home,#plans,#trend,#plan-tabs{scroll-margin-top:12px}
+ #wizard{max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #wizard .actions{position:sticky;bottom:-16px;background:white;padding:12px 0;z-index:2;border-top:1px solid var(--border)}
+ #wizard input{scroll-margin-bottom:86px}
+ .btn,.btn.small,.chip,.segmented button,.plan-tabs button,.input-wrap,.age-select input,.toggle-row{min-height:44px}
+ .input-wrap input,.year-picker select{font-size:16px}
+ .tip summary{padding:6px 0}
+ .chart-foot>span{display:block;font-size:12px;line-height:1.5;white-space:normal}
+ .chart-foot{gap:4px}
+ .chart-heading,.results-head,.actions{flex-wrap:wrap}
+ .intro h1,.intro p,.results-head h2,.panel-heading h2,.metric-label,.metric-note{word-break:keep-all;overflow-wrap:anywhere}
+ .legend span,.compare-card,.timeline-list,.metric,.alert{min-width:0;overflow-wrap:anywhere}
+ .legend{padding-right:14px}
+ .annual-mobile{display:block}
+ .year-picker{display:flex;gap:8px;padding:0 14px 14px}
+ .year-picker select{flex:1;background:#f2f7f5;border:1px solid var(--border);border-radius:9px;text-align:center;color:var(--ink);font-weight:700}
+ .year-picker button{font-size:20px;width:46px;padding:0}
+ .year-picker button:disabled{opacity:.4}
+ #annual-summary table{table-layout:fixed;white-space:normal}
+ #annual-summary th,#annual-summary td{position:static;padding:12px 7px;font-size:13px;word-break:keep-all;overflow-wrap:anywhere}
+ #annual-summary th:first-child{width:34%;padding-left:12px;color:var(--muted);font-weight:550}
+ #annual-summary tr:first-child td{font-weight:750}
+ #annual-summary thead th{background:#f5f8f7}
+ #annual-summary tbody th{background:transparent}
+}
+@media(min-width:561px) and (max-width:960px){
+ .compare-grid,.timeline-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .settings-panel .fields{column-gap:24px}
+ .phone-nav a{flex-direction:row;gap:8px;font-size:14px}
+}
+@media(max-width:560px){
+ .top-inner{padding:0 12px}
+ .intro .actions{display:grid;grid-template-columns:1fr 1fr}
+ .intro .actions #guide{grid-column:1/-1;min-height:36px}
+ .intro .actions .btn{white-space:normal;word-break:keep-all}
+ .intro{margin-bottom:14px}
+ .results-head{gap:8px}
+ .results-head h2{font-size:19px}
+ .segmented button{padding:6px 9px}
+ .metric-value{font-size:clamp(19px,5.6vw,24px)}
+ .metric-diff{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+ .quick-ages{gap:4px;padding-inline:10px}
+ .quick-ages .chip{flex:1;padding:6px;font-size:12px}
+ .chart-actions{display:flex;width:100%}
+ .chart-actions .chip{flex:1}
+ .chart-wrap{height:clamp(215px,62vw,285px)}
+ .age-select{gap:10px}
+ .age-select strong{font-size:16px}
+ .age-select input{margin:0}
+ .data-row{font-size:14px}
+ .settings .field label,#wizard label{word-break:keep-all}
+ .field:has(input[max="10000000"]){grid-column:1/-1}
+ footer{flex-direction:column;text-align:center;gap:4px}
+}
+@media(max-width:380px){
+ .results-head .segmented{width:100%}
+ .segmented button{flex:1}
+ .intro h1{font-size:24px}
+ .fields,#wizard .fields{column-gap:8px}
+ .input-wrap{padding:0 6px}
+ .field label{font-size:12px}
+ .metric-diff{display:block}
+ .metric-diff .metric-value{margin-top:6px}
+}
+@media(max-height:500px) and (max-width:960px){
+ .phone-nav a{min-height:44px;flex-direction:row}
+ .phone-nav svg{display:none}
+ #wizard .actions{position:static}
+}
+@media(max-width:960px){
+ #annual-summary tr>:last-child{padding-right:13px}
+ #annual-summary th:first-child{width:36%}
+ #wizard .field:has(#draft-childAge){grid-column:1/-1}
+ #wizard .field:has(input[type=number]){justify-content:flex-start}
+ .phone-nav a,.btn,.chip,.year-picker select{touch-action:manipulation}
+ .phone-nav a:focus-visible{outline:2px solid var(--accent)}
+ .field input{scroll-margin-bottom:94px}
+}
