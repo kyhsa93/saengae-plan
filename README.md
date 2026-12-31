@@ -2,21 +2,36 @@
 
 가족의 주택 구매, 육아, 소득 변화, 차량 구매 및 은퇴 계획을 비교하는 정적 웹 재무 시뮬레이터입니다.
 
-- HTML, CSS, JavaScript만 사용 (빌드 및 백엔드 불필요)
+- Next.js App Router와 TypeScript 사용 · 정적 사이트 생성(SSG)
 - 두 시나리오 비교, 월 단위 시뮬레이션, 현재 가치 및 미래 금액 비교
 - 브라우저 localStorage, JSON 백업/복원, CSV 결과 다운로드
 - 기본값은 가상의 예시 가구이며 실제 재무 정보가 아닙니다.
 
-## 실행
-`docs/index.html`을 브라우저에서 열거나 정적 파일 서버로 실행합니다.
+## 실행 및 검증
+
+Node.js 22와 npm을 사용합니다.
+
+```sh
+npm ci
+npm run dev
+```
+
+개발 서버에서 [생애계](http://localhost:3000/saengae-plan/)를 엽니다.
+
+```sh
+npm run typecheck
+npm test
+npm run build
+```
 
 ## GitHub Pages 배포
-저장소의 기본 브랜치에 이 폴더의 파일을 추가한 다음 Settings → Pages에서
-Deploy from a branch, 기본 브랜치, /docs를 선택하여 저장합니다.
-`.nojekyll` 파일은 정적 파일을 그대로 배포하기 위한 것입니다.
 
-## 테스트
-Node.js가 설치된 환경에서 `node test-model.js`를 실행합니다.
+[생애계 바로가기](https://kyhsa93.github.io/saengae-plan/)
+
+`main` 브랜치에 푸시하면 GitHub Actions가 타입 검사와 계산 테스트를 실행하고 정적 빌드 결과인 `out/`만 Pages에 배포합니다. Pages의 배포 소스는 GitHub Actions입니다.
+저장소 이름을 변경할 때는 `next.config.ts`의 `basePath`도 맞춰야 합니다.
+
+`app/page.tsx`는 빌드 시 화면을 생성합니다. `app/runtime.tsx`에서 브라우저가 준비되면 `app/simulator.ts`의 입력과 차트 동작을 연결합니다. 계산은 `app/model.ts`가 담당하며 개인 데이터는 브라우저에서만 처리됩니다.
 
 ## 계산 기준과 유의사항
 입력 금액은 현재 기준 만원 및 세후 소득입니다.
