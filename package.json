@@ -8,6 +8,8 @@
     "test": "tsx test-model.ts"
   },
   "dependencies": {
+    "@mantine/core": "^9.9.3",
+    "@mantine/hooks": "^9.9.3",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

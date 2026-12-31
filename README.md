@@ -31,7 +31,17 @@ npm run build
 `main` 브랜치에 푸시하면 GitHub Actions가 타입 검사와 계산 테스트를 실행하고 정적 빌드 결과인 `out/`만 Pages에 배포합니다. Pages의 배포 소스는 GitHub Actions입니다.
 저장소 이름을 변경할 때는 `next.config.ts`의 `basePath`도 맞춰야 합니다.
 
-`app/page.tsx`는 빌드 시 화면을 생성합니다. `app/runtime.tsx`에서 브라우저가 준비되면 `app/simulator.ts`의 입력과 차트 동작을 연결합니다. 계산은 `app/model.ts`가 담당하며 개인 데이터는 브라우저에서만 처리됩니다.
+## 화면 구성
+
+Next.js가 기본 예시를 정적 HTML로 생성합니다. 페이지가 열리면 React가 이 브라우저에 저장된 계획을 불러옵니다. 기존 `saengae-plan-v1` 저장 키와 JSON 파일 형식을 유지합니다.
+
+| 파일 | 역할 |
+| --- | --- |
+| `app/page.tsx` | 예시와 내 계획 상태, 로컬 저장, 선택 나이 |
+| `app/Theme.tsx` | Mantine 테마와 공통 색상 |
+| `app/Wizard.tsx`, `app/Settings.tsx` | 처음 시작하기, 공통 입력란, 계획별 설정과 파일 복원 |
+| `app/Results.tsx`, `app/Chart.tsx`, `app/Annual.tsx` | 결과 요약, 캔버스 차트, 연도별 비교표와 CSV 다운로드 |
+| `app/model.ts` | 월별 재무 계산과 입력값 정규화 |
 
 ## 계산 기준과 유의사항
 입력 금액은 현재 기준 만원 및 세후 소득입니다.
