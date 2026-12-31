@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="model.js"></script>
 <script defer src="app.js"></script>
+<script defer src="guide.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -19,21 +20,38 @@
 </header>
 <main class="shell">
   <section class="intro">
-    <div><div class="eyebrow">가족 생애 재무 시뮬레이터</div><h1>우리 가족의 미래, <span>숫자로 그려보기.</span></h1><p>오늘의 선택이 10년 뒤, 은퇴 후의 자산에 어떤 영향을 미치는지 비교해 보세요. 입력값은 예시입니다.</p></div>
-    <div class="intro-note"><span class="lock-icon" aria-hidden="true">⌾</span><div><strong>입력 데이터는 이 기기에</strong><small>계산은 브라우저에서 이루어집니다.</small></div></div>
+    <div>
+      <div class="eyebrow" id="mode"></div>
+      <h1 id="welcome"></h1>
+      <p id="lead"></p>
+      <div class="actions">
+        <button class="btn primary" id="start">내 정보로 시작하기</button>
+        <button class="btn outline" id="demo">예시로 체험하기</button>
+        <button class="btn text" id="guide">사용 방법</button>
+      </div>
+    </div>
+    <div class="intro-note">⌾ 이 브라우저에서 계산하고 저장해요</div>
   </section>
+  <dialog id="wizard" aria-labelledby="step-title">
+    <form id="setup">
+      <div class="steps"><strong id="progress"></strong><button type="button" class="btn text" id="close-wizard">닫기 ×</button></div>
+      <h2 tabindex="-1" id="step-title"></h2>
+      <div id="step-body"></div>
+      <div class="actions"><button type="button" class="btn outline" id="prev">이전</button><button class="btn primary" id="next">다음</button></div>
+    </form>
+  </dialog>
   <div class="workspace">
     <aside class="settings" id="settings">
       <div class="panel settings-panel">
-        <div class="panel-heading"><h2>기본 재무 정보</h2><span class="muted small-text">두 시나리오 공통</span></div>
-        <div class="sample-note">예시 값으로 시작했어요. 우리 가족의 숫자로 바꿔보세요.</div>
+        <div class="panel-heading"><h2>현재 우리 가족</h2><span class="muted small-text">두 계획 공통</span></div>
+        <div class="sample-note">금액은 만원 단위입니다. 값을 바꾸면 두 계획을 바로 다시 계산해요.</div>
         <div id="common-fields"></div>
       </div>
       <div class="panel settings-panel plan-panel">
-        <div class="panel-heading"><h2>시나리오 설정</h2></div>
-        <div id="plan-tabs" class="plan-tabs" aria-label="편집할 시나리오"></div>
+        <div class="panel-heading"><h2>앞으로의 계획</h2></div>
+        <div class="sample-note">탭을 선택해 각 계획을 수정하세요. 한쪽 계획만 바꾸면 선택에 따른 차이를 볼 수 있어요.</div><div id="plan-tabs" class="plan-tabs" aria-label="편집할 계획"></div>
         <div id="plan-fields"></div>
-        <div class="plan-footer"><button id="copy-plan" class="btn outline full">다른 시나리오에서 설정 복사</button></div>
+        <div class="plan-footer"><button id="copy-plan" class="btn outline full">다른 계획에서 설정 복사</button></div>
       </div>
       <a href="#results" class="btn outline mobile-results">결과 확인</a><div class="panel compact source-buttons">
         <button id="import-btn" class="btn outline full">저장한 데이터 불러오기</button>
@@ -41,12 +59,13 @@
       </div>
     </aside>
     <section class="results" id="results" aria-label="시뮬레이션 결과">
-      <div class="results-head"><div><h2>미래 자산 전망</h2><p id="period-label" class="muted"></p></div><div class="segmented" aria-label="금액 기준"><button data-real="true" class="selected">현재 가치</button><button data-real="false">미래 금액</button></div></div>
+      <div class="results-head"><div><h2>미래 자산 전망</h2><p id="period-label" class="muted"></p></div><div class="segmented" aria-label="금액 기준"><button data-real="true" class="selected">오늘의 가치</button><button data-real="false">미래 금액</button></div></div>
+      <article id="story"></article>
       <div class="metrics" id="metrics"></div>
       <div class="panel chart-panel">
         <div class="panel-heading chart-heading"><div><h2>나이별 순자산 변화</h2><p id="chart-sub" class="muted small-text">현재 가치 기준 · 금융자산 + 보증금 + 주택 − 대출</p></div><div class="chart-actions"><button id="net-view" class="chip selected">순자산</button><button id="cash-view" class="chip">금융자산</button></div></div>
         <div id="legend" class="legend"></div>
-        <div class="chart-wrap"><canvas id="asset-chart" role="img" aria-label="두 시나리오의 나이별 자산 비교 그래프"></canvas><div id="chart-tooltip" class="chart-tooltip" hidden></div></div>
+        <div class="chart-wrap"><canvas id="asset-chart" role="img" aria-label="두 계획의 나이별 자산 비교 그래프"></canvas><div id="chart-tooltip" class="chart-tooltip" hidden></div></div>
         <div class="chart-foot"><span>그래프의 원하는 나이를 클릭하거나 아래에서 선택하세요.</span><div class="age-select"><label for="age-range">나이</label><input id="age-range" type="range"><strong id="age-selected"></strong></div></div>
       </div>
       <div id="alerts" class="alerts" aria-live="polite"></div>
@@ -55,7 +74,7 @@
         <div id="comparison"></div>
       </div>
       <div class="panel timeline-panel">
-        <div class="panel-heading"><div><h2>주요 인생 이벤트</h2><p class="muted small-text">두 시나리오에서 달라지는 주요 선택</p></div></div>
+        <div class="panel-heading"><div><h2>주요 인생 이벤트</h2><p class="muted small-text">두 계획에서 달라지는 주요 선택</p></div></div>
         <div id="timeline"></div>
       </div>
       <div class="panel table-panel">

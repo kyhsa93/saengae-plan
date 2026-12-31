@@ -14,10 +14,10 @@ function compact(v){
 function big(v){if(!Number.isFinite(v))return "–";if(Math.abs(v)>=10000)return (v<0?"−":"")+fmt1.format(Math.abs(v)/10000)+"억";return (v<0?"−":"")+fmt.format(Math.abs(v))+"만";}
 function ageLabel(a){const m=Math.round(a*12),y=Math.floor(m/12),r=m%12;return y+"세"+(r?" "+r+"개월":"")}
 function setToast(msg){$("toast").textContent=msg;$("toast").hidden=false;clearTimeout(setToast.timer);setToast.timer=setTimeout(()=>$("toast").hidden=true,3500)}
-let state=defaultState();
-try{const saved=localStorage.getItem(STORAGE);if(saved)state=normalize(JSON.parse(saved))}catch{}
+let state=defaultState(), demo=true, hasPlan=false;
+try{const saved=localStorage.getItem(STORAGE);if(saved){state=normalize(JSON.parse(saved));demo=false;hasPlan=true}}catch{}
 let selectedAge=Math.min(state.common.age+10,state.common.endAge), view="net", results=[], drawFrame=0;
-function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));$("save-status").textContent="이 기기에 저장됨"}catch{$("save-status").textContent="저장 불가 · 내보내기 권장"}}
+function save(){if(demo){$("save-status").textContent="예시 · 저장 안 함";return}try{localStorage.setItem(STORAGE,JSON.stringify(state));hasPlan=true;$("save-status").textContent="이 기기에 저장됨"}catch{$("save-status").textContent="저장 불가 · 내보내기 권장"}}
 const field=(k,label,unit,min,max,step=1,full=false)=>({k,label,unit,min,max,step,full});
 const commonGroups=[
   {title:"가족 및 현재 자산",open:true,fields:[field("age","현재 나이","세",18,80),field("endAge","계산 종료 나이","세",19,100),field("liquid","금융자산","만원",0,1e7,100),field("deposit","임대 보증금","만원",0,1e7,100)],help:"금융자산은 현금·예금·투자자산 합계 (임대 보증금 제외). 현재 임대 거주 가정."},
@@ -36,7 +36,7 @@ const planGroups=[
 function fieldMarkup(f,group,values){
  const id=group+"-"+f.k;let min=f.min;
  if(group==="plan"&&["buyAge","breakAge","birthAge","carAge","retire"].includes(f.k))min=state.common.age;
- return '<div class="field '+(f.full?'full':'')+'"><label for="'+id+'">'+esc(f.label)+'</label><div class="input-wrap"><input id="'+id+'" type="number" inputmode="decimal" data-group="'+group+'" data-key="'+f.k+'" min="'+min+'" max="'+f.max+'" step="'+f.step+'" value="'+values[f.k]+'"><span class="unit">'+f.unit+'</span></div></div>';
+ return '<div class="field '+(f.full?'full':'')+'"><label for="'+id+'">'+esc(f.label)+'</label><div class="input-wrap"><input id="'+id+'" type="number" inputmode="decimal" data-group="'+group+'" data-key="'+f.k+'" min="'+min+'" max="'+f.max+'" step="'+f.step+'" value="'+values[f.k]+'"><span class="unit">'+f.unit+'</span></div>'+hint(f.k)+'</div>';
 }
 function sectionMarkup(group,section,values,open){
  const toggle=section.toggle;
@@ -44,13 +44,13 @@ function sectionMarkup(group,section,values,open){
 }
 function renderCommon(preserve=true){
  const opened=new Map([...$("common-fields").querySelectorAll("details")].map(el=>[el.dataset.section,el.open]));
- $("common-fields").innerHTML=commonGroups.map(g=>sectionMarkup("common",g,state.common,preserve&&opened.has(g.title)?opened.get(g.title):g.open)).join("");
+ $("common-fields").innerHTML=commonGroups.map((g,i)=>(i===3?'<div class="advanced">상세 설정 · 은퇴와 경제 가정</div>':'')+sectionMarkup("common",g,state.common,preserve&&opened.has(g.title)?opened.get(g.title):g.open||(i===2&&state.common.childCount>0))).join("");
 }
 function renderPlan(preserve=true){
  const opened=new Map([...$("plan-fields").querySelectorAll("details")].map(el=>[el.dataset.section,el.open]));
  const p=state.plans[state.active];
  renderTabs();
- $("plan-fields").innerHTML='<div class="plan-name"><div class="field"><label for="plan-name">시나리오 이름</label><div class="input-wrap"><input type="text" id="plan-name" maxlength="32" data-group="plan" data-key="name" value="'+esc(p.name)+'"></div></div></div>'+planGroups.map(g=>sectionMarkup("plan",g,p,preserve&&opened.has(g.title)?opened.get(g.title):g.open||!!p[g.toggle])).join("");
+ $("plan-fields").innerHTML='<div class="plan-name"><div class="field"><label for="plan-name">계획 이름</label><div class="input-wrap"><input type="text" id="plan-name" maxlength="32" data-group="plan" data-key="name" value="'+esc(p.name)+'"></div></div></div>'+planGroups.map(g=>sectionMarkup("plan",g,p,preserve&&opened.has(g.title)?opened.get(g.title):g.open||!!p[g.toggle])).join("");
 }
 function renderTabs(){$("plan-tabs").innerHTML=state.plans.map((p,i)=>'<button class="'+(state.active===i?'active':'')+'" aria-pressed="'+(state.active===i)+'" data-plan="'+i+'"><i class="plan-dot" style="--color:'+COLORS[i]+'"></i>'+esc(p.name)+'</button>').join("");}
 function updateInput(el,final){
@@ -70,12 +70,12 @@ $("plan-fields").addEventListener("input",e=>updateInput(e.target,false));
 $("common-fields").addEventListener("change",e=>updateInput(e.target,true));
 $("plan-fields").addEventListener("change",e=>updateInput(e.target,true));
 $("plan-tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-plan]");if(!b)return;state.active=Number(b.dataset.plan);renderPlan();save();renderResults();});
-$("copy-plan").addEventListener("click",()=>{const i=state.active;if(!confirm("현재 시나리오의 설정을 다른 시나리오와 동일하게 변경할까요?"))return;state.plans[i]={...state.plans[1-i],name:state.plans[i].name};renderPlan();save();renderResults();setToast("시나리오 설정을 복사했습니다.")});
-$("reset").addEventListener("click",()=>{if(!confirm("모든 입력값을 예시 값으로 초기화할까요?"))return;state=defaultState();selectedAge=state.common.age+10;view="net";renderCommon(false);renderPlan(false);save();renderResults();setToast("예시 값으로 초기화했습니다.")});
+$("copy-plan").addEventListener("click",()=>{const i=state.active;if(!confirm("현재 계획의 설정을 다른 계획과 동일하게 변경할까요?"))return;state.plans[i]={...state.plans[1-i],name:state.plans[i].name};renderPlan();save();renderResults();setToast("계획 설정을 복사했습니다.")});
+$("reset").addEventListener("click",()=>{if(!confirm("현재 계획을 초기화할까요? 내 계획 모드에서는 저장된 정보도 삭제됩니다."))return;if(!demo){try{localStorage.removeItem(STORAGE);personal=null;hasPlan=false}catch{setToast("저장된 정보를 지울 수 없습니다.");return}}demo=true;state=defaultState();selectedAge=state.common.age+10;view="net";renderCommon(false);renderPlan(false);save();renderResults();setToast("예시 값으로 초기화했습니다.")});
 function download(filename,contents,type){const b=new Blob([contents],{type});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),500);}
 $("export").addEventListener("click",()=>{download("생애계-재무계획.json",JSON.stringify(state,null,2),"application/json");setToast("재무계획을 내보냈습니다.")});
 $("import-btn").addEventListener("click",()=>$("import-file").click());
-$("import-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>1e6)throw new Error("large");const raw=JSON.parse(await f.text());if(!raw||raw.version!==1||!raw.common||!Array.isArray(raw.plans)||raw.plans.length!==2)throw new Error("invalid");if(confirm("저장한 계획으로 현재 입력값을 교체할까요?")){state=normalize(raw);selectedAge=Math.min(state.common.age+10,state.common.endAge);renderCommon(false);renderPlan(false);save();renderResults();setToast("계획을 불러왔습니다.");}}catch{setToast("올바른 생애계 JSON 파일을 선택해 주세요.")}e.target.value="";});
+$("import-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>1e6)throw new Error("large");const raw=JSON.parse(await f.text());if(!raw||raw.version!==1||!raw.common||!Array.isArray(raw.plans)||raw.plans.length!==2)throw new Error("invalid");if(confirm("저장한 계획으로 현재 입력값을 교체할까요?")){personal=null;demo=false;state=normalize(raw);selectedAge=Math.min(state.common.age+10,state.common.endAge);renderCommon(false);renderPlan(false);save();renderResults();setToast("계획을 불러왔습니다.");}}catch{setToast("올바른 생애계 JSON 파일을 선택해 주세요.")}e.target.value="";});
 document.querySelectorAll("[data-real]").forEach(b=>b.addEventListener("click",()=>{state.real=b.dataset.real==="true";save();renderResults();}));
 $("net-view").addEventListener("click",()=>{view="net";renderResults();});$("cash-view").addEventListener("click",()=>{view="liquid";renderResults();});
 $("age-range").addEventListener("input",e=>{selectedAge=+e.target.value;renderSelected();queueDraw();});
@@ -102,7 +102,7 @@ function renderResults(){
  $("alerts").innerHTML=alerts.join("");
  $("timeline").innerHTML='<div class="timeline-grid">'+results.map((r,i)=>'<div class="timeline-list"><h3><i class="plan-dot" style="--color:'+COLORS[i]+'"></i>'+esc(state.plans[i].name)+'</h3>'+(r.events.length?r.events.map(e=>'<div class="event"><div class="event-age">'+ageLabel(e.age)+'</div><div><div class="event-title">'+esc(e.label)+'</div><div class="event-detail">'+(e.amount!==undefined?won(e.amount)+' · ':'')+esc(e.detail||"")+'</div></div></div>').join(""):'<p class="empty-timeline">설정된 주요 이벤트가 없습니다.</p>')+'</div>').join("")+'</div>';
  $("age-range").min=c.age;$("age-range").max=c.endAge;$("age-range").step=1;
- renderSelected();renderTable();queueDraw();
+ explain(target,idx,d);renderSelected();renderTable();queueDraw();
 }
 function row(label,v){return '<div class="data-row"><span>'+label+'</span><b class="'+(v<0?'negative':'')+'">'+won(v)+'</b></div>'}
 function renderSelected(){
@@ -123,7 +123,7 @@ function renderTable(){
 }
 function csvcell(v){let s=String(v??"");if(typeof v==="string"&&/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 $("csv").addEventListener("click",()=>{
- let rows=[["나이","금액 기준","시나리오","순자산(만원)","금융자산(만원)","보증금(만원)","주택(만원)","대출(만원)","연소득(만원)","연생활비(만원)","연주거비(만원)","연양육비(만원)","연대출상환(만원)","일회성지출(만원)"]];
+ let rows=[["나이","금액 기준","계획","순자산(만원)","금융자산(만원)","보증금(만원)","주택(만원)","대출(만원)","연소득(만원)","연생활비(만원)","연주거비(만원)","연양육비(만원)","연대출상환(만원)","일회성지출(만원)"]];
  for(let i=0;i<results[0].history.length;i++)results.forEach((r,j)=>{const s=r.history[i], f=s.flow,fac=state.real?s.infl:1;rows.push([s.age,state.real?"현재 가치":"미래 금액",state.plans[j].name,...["net","liquid","deposit","house","debt"].map(k=>Math.round(amount(s,k))),...["income","living","housing","child","loan","oneoff"].map(k=>f?Math.round(f[k]/fac):"")])});
  download("생애계-연도별-비교.csv","\uFEFF"+rows.map(r=>r.map(csvcell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
@@ -155,4 +155,3 @@ canvas.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;cons
 canvas.addEventListener("pointerleave",()=>$("chart-tooltip").hidden=true);
 canvas.addEventListener("click",e=>{selectedAge=canvasAge(e);renderSelected();queueDraw();});
 new ResizeObserver(queueDraw).observe(canvas);
-renderCommon(false);renderPlan(false);renderResults();save();
