@@ -1,7 +1,8 @@
+import { basePath } from "./app/seo";
 import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "export",
-  basePath: "/saengae-plan",
+  basePath,
   trailingSlash: true,
   devIndicators: false,
 };

@@ -22,6 +22,7 @@ npm run dev
 npm run typecheck
 npm test
 npm run build
+npm run test:seo
 ```
 
 ## GitHub Pages 배포
@@ -29,7 +30,13 @@ npm run build
 [생애계 바로가기](https://kyhsa93.github.io/saengae-plan/)
 
 `main` 브랜치에 푸시하면 GitHub Actions가 타입 검사와 계산 테스트를 실행하고 정적 빌드 결과인 `out/`만 Pages에 배포합니다. Pages의 배포 소스는 GitHub Actions입니다.
-저장소 이름을 변경할 때는 `next.config.ts`의 `basePath`도 맞춰야 합니다.
+저장소 이름을 변경할 때는 `app/seo.ts`의 `basePath`도 맞춰야 합니다.
+
+## 검색 및 공유
+
+홈과 [비교 가이드](https://kyhsa93.github.io/saengae-plan/guide/)의 주소와 메타데이터는 `app/seo.ts`에서 관리합니다. [사이트맵](https://kyhsa93.github.io/saengae-plan/sitemap.xml)은 빌드할 때 생성합니다. 공유 이미지는 `public/share.png`입니다.
+
+빌드 직후 `npm run test:seo`로 정적 산출물을, 배포 후 `npm run test:seo -- --live`로 공개 사이트를 검사할 수 있습니다.
 
 ## 화면 구성
 
@@ -37,7 +44,7 @@ Next.js가 기본 예시를 정적 HTML로 생성합니다. 페이지가 열리�
 
 | 파일 | 역할 |
 | --- | --- |
-| `app/page.tsx` | 예시와 내 계획 상태, 로컬 저장, 선택 나이 |
+| `app/Simulator.tsx` | 예시와 내 계획 상태, 로컬 저장, 선택 나이 |
 | `app/Theme.tsx` | Mantine 테마와 공통 색상 |
 | `app/Wizard.tsx`, `app/Settings.tsx` | 처음 시작하기, 공통 입력란, 계획별 설정과 파일 복원 |
 | `app/Results.tsx`, `app/Chart.tsx`, `app/Annual.tsx` | 결과 요약, 캔버스 차트, 연도별 비교표와 CSV 다운로드 |

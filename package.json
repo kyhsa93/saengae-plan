@@ -5,7 +5,8 @@
     "dev": "next dev",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "test": "tsx test-model.ts"
+    "test": "tsx test-model.ts",
+    "test:seo": "tsx scripts/check-seo.ts"
   },
   "dependencies": {
     "@mantine/core": "^9.9.3",
